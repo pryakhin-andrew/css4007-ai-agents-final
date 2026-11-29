@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from .base import Tool
+from .base import WRITE, Tool
 from ..guardrails import require
 
 
@@ -10,7 +10,7 @@ class DiscordReplyTool(Tool):
         "Send a reply to the student in Discord. Consequential action: "
         "it is held for human approval before anything is sent."
     )
-    permission = "write"
+    permission = WRITE
 
     def __init__(
         self,

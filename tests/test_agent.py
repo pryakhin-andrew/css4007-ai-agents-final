@@ -33,8 +33,17 @@ class FakeLLM:
         return self._responses.pop(0)
 
 
+class BrokenTaskRepository:
+    def find(self, task_id):
+        raise TimeoutError("bitlab portal timed out")
+
+
 def _registry():
     return build_registry(approve=lambda channel, text: True, send=lambda channel, text: {"sent": True})
+
+
+def _count(agent: Agent, kind: str) -> int:
+    return sum(1 for event in agent.trace.events if event["kind"] == kind)
 
 
 class AgentTests(unittest.TestCase):
@@ -68,14 +77,32 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(state.status.value, "failed")
         self.assertEqual(state.stop_reason, "empty_answer")
 
-    def test_failed_tool_does_not_crash(self):
+    def test_unknown_tool_is_rejected_without_retry(self):
         llm = FakeLLM([
             LLMResponse(tool_calls=[ToolCall(id="1", name="missing_tool", arguments={})]),
             LLMResponse(text="Sorry, I could not look that up."),
         ])
-        state = Agent(llm, _registry(), _settings()).run("use a broken tool")
+        agent = Agent(llm, _registry(), _settings())
+        state = agent.run("use a broken tool")
         self.assertEqual(state.status.value, "completed")
-        self.assertEqual(state.context["missing_tool"]["error"], "tool_failed")
+        self.assertEqual(state.context["missing_tool"]["error"], "tool_rejected")
+        self.assertEqual(_count(agent, "tool_rejected"), 1)
+
+    def test_repeated_tool_failure_is_retried_then_reported(self):
+        llm = FakeLLM([
+            LLMResponse(tool_calls=[ToolCall(id="1", name="get_task_context", arguments={"task_id": "task-07-auth"})]),
+            LLMResponse(text="The task service is unavailable right now."),
+        ])
+        registry = build_registry(
+            approve=lambda channel, text: True,
+            send=lambda channel, text: {"sent": True},
+            tasks=BrokenTaskRepository(),
+        )
+        agent = Agent(llm, registry, _settings(max_retries=2))
+        state = agent.run("When is task-07-auth due?")
+        self.assertEqual(state.context["get_task_context"]["error"], "tool_failed")
+        self.assertEqual(_count(agent, "tool_error"), 3)
+        self.assertEqual(state.status.value, "completed")
 
 
 if __name__ == "__main__":

@@ -1,27 +1,10 @@
-from .base import Tool
-from ..guardrails import require
+import re
 
-# Mock task catalog for Week 10. Replaced by the Bitlab portal API in Week 13.
-_MOCK_TASKS = {
-    "task-05-rest": {
-        "title": "Build a REST controller",
-        "requirements": [
-            "Expose GET and POST endpoints for a Note resource",
-            "Validate the request body",
-            "Return proper HTTP status codes",
-        ],
-        "deadline": "2026-11-20",
-    },
-    "task-07-auth": {
-        "title": "JWT authentication",
-        "requirements": [
-            "Issue a JWT on login",
-            "Protect endpoints with a security filter",
-            "Reject expired or invalid tokens",
-        ],
-        "deadline": "2026-11-27",
-    },
-}
+from ..data.tasks import TaskRepository
+from ..guardrails import GuardrailError, require
+from .base import READ, Tool
+
+TASK_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 
 class TaskContextTool(Tool):
@@ -30,7 +13,10 @@ class TaskContextTool(Tool):
         "Fetch a Bitlab task's title, requirements and deadline by its id, "
         "so answers are grounded in the real assignment. Read-only."
     )
-    permission = "read"
+    permission = READ
+
+    def __init__(self, tasks: TaskRepository) -> None:
+        self._tasks = tasks
 
     def schema(self) -> dict:
         return {
@@ -49,10 +35,13 @@ class TaskContextTool(Tool):
         }
 
     def validate(self, args: dict) -> dict:
-        return {"task_id": require("task_id", args.get("task_id", "")).lower()}
+        task_id = require("task_id", args.get("task_id", "")).lower()
+        if not TASK_ID_PATTERN.match(task_id):
+            raise GuardrailError("task_id has an invalid format")
+        return {"task_id": task_id}
 
     def run(self, args: dict) -> dict:
-        task = _MOCK_TASKS.get(args["task_id"])
+        task = self._tasks.find(args["task_id"])
         if not task:
             return {"found": False, "error": "task_not_found"}
         return {"found": True, "task": task}

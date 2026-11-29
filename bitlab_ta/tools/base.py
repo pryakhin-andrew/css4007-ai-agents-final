@@ -1,10 +1,13 @@
 from abc import ABC, abstractmethod
 
+READ = "read"
+WRITE = "write"
+
 
 class Tool(ABC):
     name: str = ""
     description: str = ""
-    permission: str = "read"
+    permission: str = READ
 
     @abstractmethod
     def schema(self) -> dict:

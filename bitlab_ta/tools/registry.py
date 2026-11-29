@@ -1,16 +1,24 @@
-from .base import Tool
+from .base import READ, WRITE, Tool
+
+ALL_PERMISSIONS = frozenset({READ, WRITE})
+READ_ONLY = frozenset({READ})
+
+
+class UnknownToolError(LookupError):
+    pass
 
 
 class ToolRegistry:
-    def __init__(self) -> None:
+    def __init__(self, allowed_permissions: frozenset[str] = ALL_PERMISSIONS) -> None:
         self._tools: dict[str, Tool] = {}
+        self._allowed = allowed_permissions
 
     def register(self, tool: Tool) -> None:
         self._tools[tool.name] = tool
 
     def get(self, name: str) -> Tool:
         if name not in self._tools:
-            raise KeyError(f"Unknown tool: {name}")
+            raise UnknownToolError(f"Unknown tool: {name}")
         return self._tools[name]
 
     def schemas(self) -> list[dict]:
@@ -18,5 +26,6 @@ class ToolRegistry:
 
     def dispatch(self, name: str, args: dict) -> dict:
         tool = self.get(name)
-        validated = tool.validate(args)
-        return tool.run(validated)
+        if tool.permission not in self._allowed:
+            raise PermissionError(f"Tool {name} needs '{tool.permission}' permission")
+        return tool.run(tool.validate(args))

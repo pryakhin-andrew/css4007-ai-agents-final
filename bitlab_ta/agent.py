@@ -3,8 +3,10 @@ import json
 from .config import Settings
 from .guardrails import GuardrailError, looks_like_injection, validate_question, within_limits
 from .state import AgentState, Status
-from .tools.registry import ToolRegistry
+from .tools.registry import ToolRegistry, UnknownToolError
 from .trace import Trace
+
+NON_RETRYABLE_ERRORS = (GuardrailError, PermissionError, UnknownToolError)
 
 SYSTEM_PROMPT = (
     "You are a teaching assistant helper for Bitlab students. "
@@ -79,6 +81,9 @@ class Agent:
                 result = self._registry.dispatch(name, args)
                 trace.record("tool_result", tool=name, ok=True)
                 return result
+            except NON_RETRYABLE_ERRORS as error:
+                trace.record("tool_rejected", tool=name, error=type(error).__name__)
+                return {"error": "tool_rejected", "tool": name, "reason": str(error)}
             except Exception as error:
                 trace.record("tool_error", tool=name, attempt=attempt, error=type(error).__name__)
         return {"error": "tool_failed", "tool": name}
