@@ -16,6 +16,7 @@ class Settings:
     max_steps: int
     max_tool_calls: int
     max_retries: int
+    max_replans: int = 2
 
     @staticmethod
     def from_env() -> "Settings":
@@ -32,4 +33,5 @@ class Settings:
             max_steps=int(os.getenv("AGENT_MAX_STEPS", "8")),
             max_tool_calls=int(os.getenv("AGENT_MAX_TOOL_CALLS", "12")),
             max_retries=int(os.getenv("AGENT_MAX_RETRIES", "2")),
+            max_replans=int(os.getenv("AGENT_MAX_REPLANS", "2")),
         )

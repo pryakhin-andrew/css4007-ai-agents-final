@@ -29,13 +29,11 @@ class LLMClient:
             self._client = OpenAI(api_key=self._api_key, base_url=self._base_url)
         return self._client
 
-    def complete(self, messages: list[dict], tools: list[dict]) -> LLMResponse:
-        completion = self._ensure().chat.completions.create(
-            model=self._model,
-            messages=messages,
-            tools=tools,
-            max_tokens=1024,
-        )
+    def complete(self, messages: list[dict], tools: list[dict] | None = None) -> LLMResponse:
+        params = {"model": self._model, "messages": messages, "max_tokens": 1024}
+        if tools:
+            params["tools"] = tools
+        completion = self._ensure().chat.completions.create(**params)
         message = completion.choices[0].message
         tool_calls = [
             ToolCall(

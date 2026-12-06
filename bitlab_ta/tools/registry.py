@@ -21,6 +21,9 @@ class ToolRegistry:
             raise UnknownToolError(f"Unknown tool: {name}")
         return self._tools[name]
 
+    def names(self) -> list[str]:
+        return list(self._tools)
+
     def schemas(self) -> list[dict]:
         return [tool.schema() for tool in self._tools.values()]
 
