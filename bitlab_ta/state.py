@@ -19,6 +19,12 @@ class StopReason(str, Enum):
     REPLAN_LIMIT_REACHED = "replan_limit_reached"
 
 
+class Verification(str, Enum):
+    VERIFIED = "verified"
+    PARTIAL = "partial"
+    UNVERIFIED = "unverified"
+
+
 @dataclass
 class AgentState:
     goal: str
@@ -26,10 +32,13 @@ class AgentState:
     status: Status = Status.RUNNING
     intent: str = ""
     plan: list[str] = field(default_factory=list)
+    plan_valid: bool = True
     completed_steps: list[str] = field(default_factory=list)
     replans: int = 0
     steps: int = 0
     tool_calls: int = 0
     context: dict = field(default_factory=dict)
+    tainted: bool = False
     draft_answer: str = ""
+    verification: str = ""
     stop_reason: str = ""

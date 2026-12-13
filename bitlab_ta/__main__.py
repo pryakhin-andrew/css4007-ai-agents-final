@@ -58,7 +58,8 @@ def run_agent(question: str) -> None:
     print("\n--- answer ---")
     print(state.draft_answer or "(no answer produced)")
     print(f"\nstatus={state.status.value} steps={state.steps} "
-          f"tool_calls={state.tool_calls} stop={state.stop_reason}")
+          f"tool_calls={state.tool_calls} stop={state.stop_reason} "
+          f"verification={state.verification or '-'}")
     if agent.trace:
         print("\n--- trace ---")
         print(agent.trace.as_json())

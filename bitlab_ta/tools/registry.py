@@ -24,11 +24,15 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return list(self._tools)
 
-    def schemas(self) -> list[dict]:
-        return [tool.schema() for tool in self._tools.values()]
+    def schemas(self, allowed: frozenset[str] | None = None) -> list[dict]:
+        permitted = self._permitted(allowed)
+        return [tool.schema() for tool in self._tools.values() if tool.permission in permitted]
 
-    def dispatch(self, name: str, args: dict) -> dict:
+    def dispatch(self, name: str, args: dict, allowed: frozenset[str] | None = None) -> dict:
         tool = self.get(name)
-        if tool.permission not in self._allowed:
+        if tool.permission not in self._permitted(allowed):
             raise PermissionError(f"Tool {name} needs '{tool.permission}' permission")
         return tool.run(tool.validate(args))
+
+    def _permitted(self, allowed: frozenset[str] | None) -> frozenset[str]:
+        return self._allowed if allowed is None else self._allowed & allowed
