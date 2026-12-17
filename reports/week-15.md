@@ -12,7 +12,7 @@
 
 ## Important Commits
 
-- Commit: guardrails for untrusted tool output, output verification and guardrail scenario tests (hash recorded after push).
+- Commit: guardrails for untrusted tool output, output verification and guardrail scenario tests ([aaef500](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/aaef50077a7ce84b1156831e54c66525d191a51a)).
 - Description: adds taint tracking with read-only fallback, per-call permission narrowing, blocked-action handling, result verification, shared test helpers and the four guardrail scenario groups.
 
 ## Current Functionality

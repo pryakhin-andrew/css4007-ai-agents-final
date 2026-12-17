@@ -14,7 +14,7 @@
 
 ## Important Commits
 
-- Commit: tool integration layer and permission policy (hash recorded after push).
+- Commit: tool integration layer and permission policy ([e5fe3b9](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/e5fe3b9fe6e014ad87a0a1992827d733d18c7645)).
 - Description: adds Google Sheets and Bitlab repositories, dependency injection into tools, the read/write permission policy, non-retryable error handling and new tests.
 
 ## Current Functionality

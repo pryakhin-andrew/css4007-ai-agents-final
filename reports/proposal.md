@@ -126,3 +126,16 @@ State, step and tool-call limits, retries and the stopping reason are tracked ac
 - Week 17: final submission, README, demo and defense.
 
 For each function give its name, purpose, inputs, outputs, and dependencies. For C/A identify model-callable tools and their purpose; D may write "Not applicable — D level". Give at least three example requests and milestones for Weeks 10–17.
+
+## Changes During Development
+
+Recorded in semester Week 16. The goal, the target users and the level are unchanged.
+
+| Proposed | Implemented | Reason |
+|---|---|---|
+| The agent posts replies to students itself after approval (`send_reply`) | The draft is visible only to the mentor, who copies and sends it | A Discord application cannot write as my account, and students should get the answer from me. Nothing reaches a student without review |
+| A Discord bot that listens to messages and mentions | An application installed to my account with the message command "Помочь ответить" | It works in direct messages and in servers I do not administer, and it reads only the message I select |
+| Answers must not leak a full solution | The draft contains an explanation, a hint and a complete solution | My decision as the mentor: I choose what to forward. The solution is clearly separated from the explanation |
+| Student records come from Google Sheets | Students, groups, tasks and attempts come from Bitlab | The sheet turned out to be a journal of requests, not a roster |
+| `send_reply` as the consequential action | `log_request`, which adds a row to the journal after approval | The journal is the only external write the agent needs |
+| Three tools | Four tools, `search_tasks` was added | Students paste the condition of a task and almost never its id |

@@ -9,7 +9,7 @@
 
 ## Important Commits
 
-- Commit: initial LLM integration over OpenRouter and first working request (hash recorded after push).
+- Commit: initial LLM integration over OpenRouter and first working request ([deb4be5](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/deb4be5dcb9e547cd1fbf2c415817149e1f7193c)).
 - Description: OpenRouter client, real agent run mode in the CLI, environment loading, verified single-tool run.
 
 ## Current Functionality

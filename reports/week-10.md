@@ -10,7 +10,7 @@
 
 ## Important Commits
 
-- Commit: project scaffold and Week 10 proposal (hash recorded after push).
+- Commit: project scaffold and Week 10 proposal ([69c8f80](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/69c8f80d0407bd7e0e6d0b3273d934456c1bc842)).
 - Description: adds the `bitlab_ta` package, mock tools, agent loop skeleton, guardrails and the completed proposal and weekly report.
 
 ## Current Functionality

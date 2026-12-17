@@ -13,7 +13,7 @@
 
 ## Important Commits
 
-- Commit: planning, conditional decisions, replanning and paper selection (hash recorded after push).
+- Commit: planning, conditional decisions, replanning and paper selection ([c9a29db](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/c9a29db63fbdf4015ceaf2b96725830aec3cbead)).
 - Description: adds the planner, extended state, stop reasons, replanning with a limit, richer traces, 12 new tests and the paper selection.
 
 ## Current Functionality

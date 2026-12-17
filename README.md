@@ -1,3 +1,64 @@
+# Bitlab TA Assistant
+
+An autonomous agent that helps a Bitlab mentor answer students. The mentor selects a student's message in Discord, and the agent finds the student and the task, reads the last attempt, explains the error, attaches a solution and proposes a record in the Google Sheets journal. Only the mentor sees the draft, and nothing is written without approval.
+
+Level A. Reports: [final report](reports/final-report.md), [evaluation](reports/evaluation.md), [proposal](reports/proposal.md).
+
+## Quick start
+
+Python 3.11 or later. The demo uses fictional students and needs no keys:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m bitlab_ta --demo
+```
+
+To ask the agent a question on fictional data, copy `.env.example` to `.env` and fill in `LLM_API_KEY` with an OpenRouter key:
+
+```bash
+.venv/bin/python -m bitlab_ta --mock --student "Арман Тестов" "Почему не проходит сумма массива?"
+```
+
+The draft, the proposed journal record and the execution trace are printed to the terminal. The second fictional student is "Дана Примерова".
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `python -m bitlab_ta --demo` | Show the tools offline, without the model |
+| `python -m bitlab_ta --mock --student "NAME" "QUESTION"` | Run the agent on fictional data |
+| `python -m bitlab_ta --student "NAME" "QUESTION"` | Run the agent on the configured services |
+| `python -m bitlab_ta --discord` | Start the Discord application, add `--mock` for fictional data |
+| `--verbose` | Also log every request to Bitlab |
+| `python -m unittest discover -s tests -t . -p "test_*.py"` | Automated tests, no network |
+| `python -m evaluation` | Live evaluation with the model on fictional data |
+
+## Connecting real services
+
+All settings are in `.env`, which is ignored by git.
+
+- **Discord.** Create an application in the Discord developer portal, enable user install with the `applications.commands` scope, and put the bot token in `DISCORD_BOT_TOKEN`. Install the application to your own account and start it. The command is in the message menu: Apps, then "Помочь ответить". Only the owner of the application can use it.
+- **Bitlab.** Set `BITLAB_EMAIL` and `BITLAB_PASSWORD` of a teacher account. Without them the fictional data is used.
+- **Google Sheets.** Create a service account, save its key in `.private/`, set `GOOGLE_SERVICE_ACCOUNT_FILE` and `STUDENTS_SHEET_ID`, and share the spreadsheet with the service account. The spreadsheet needs the sheets "Лист учета студентов Java" and "Лист учета студентов Go". Without these settings records are kept in memory.
+
+## Project structure
+
+| Path | Contents |
+|---|---|
+| `bitlab_ta/agent.py` | Agent loop: act, observe, update state, replan or stop |
+| `bitlab_ta/planner.py` | Structured plan made by the model and validated in code |
+| `bitlab_ta/draft.py` | Final draft: explanation and solution |
+| `bitlab_ta/guardrails.py`, `bitlab_ta/state.py`, `bitlab_ta/trace.py` | Input checks, execution state, trace and logs |
+| `bitlab_ta/tools/` | Four tools and the registry that enforces permissions |
+| `bitlab_ta/data/` | Bitlab, Google Sheets and fictional data |
+| `bitlab_ta/discord_bot.py` | Discord interface |
+| `tests/`, `evaluation/` | Automated tests and live evaluation |
+
+---
+
+The course instructions below come from the instructor's repository and are unchanged.
+
 # AI Agents — Final Project
 
 **CSS 4007 — Artificial Intelligence · Individual project · Your choice of topic**

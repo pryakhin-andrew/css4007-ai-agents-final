@@ -10,7 +10,7 @@
 
 ## Important Commits
 
-- Commit: core validation, explicit state and the first test suite (hash recorded after push).
+- Commit: core validation, explicit state and the first test suite ([f0e7f90](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/f0e7f90f6d49a99868d9ee15f27288d5530b2075)).
 - Description: adds question and answer validation, stores tool results in state, and adds 19 tests covering tools, guardrails and the agent loop.
 
 ## Current Functionality
