@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 
 import discord
 from discord import app_commands
@@ -42,7 +43,6 @@ class MentorApp(discord.Client):
     def _load_catalog(self) -> None:
         try:
             self.platform.search_tasks("")
-            log.info("Каталог задач загружен")
         except OSError:
             log.exception("Task catalog is unavailable")
 
@@ -57,6 +57,7 @@ def _help_command(app: MentorApp) -> app_commands.ContextMenu:
         if not app.is_mentor(interaction):
             await interaction.response.send_message("Команда доступна только ментору.", ephemeral=True)
             return
+        log.info("Discord: открыта форма для сообщения от %s", message.author.name)
         await interaction.response.send_modal(QuestionModal(app, message))
 
     return app_commands.ContextMenu(name="Помочь ответить", callback=help_reply)
@@ -87,7 +88,9 @@ class QuestionModal(discord.ui.Modal, title="Помочь ответить"):
         question = self.question.value
         if self.extra.value:
             question += f"\n\nКод или ошибка:\n{self.extra.value}"
+        started = time.monotonic()
         agent, state, student = await asyncio.to_thread(self._answer, self.student.value.strip(), question)
+        log.info("Discord: черновик готов за %.0f с, отправляю ментору", time.monotonic() - started)
 
         if student and self._app.links.get(self._nick) != student["name"]:
             await asyncio.to_thread(self._app.journal.link, self._nick, student["name"])
@@ -105,6 +108,7 @@ class QuestionModal(discord.ui.Modal, title="Помочь ответить"):
         except OSError:
             log.exception("Bitlab is unavailable")
             student = None
+        log.info("Студент в Битлабе: %s", student["name"] if student else "не найден")
         asker = student["name"] if student else ""
         agent = build_agent(self._app.settings, self._app.platform, self._app.journal, asker)
         return agent, agent.run(question), student
@@ -234,4 +238,4 @@ async def _report_error(interaction: discord.Interaction, error: Exception) -> N
 
 
 def run_bot(settings: Settings, platform: LearningPlatform, journal: Journal) -> None:
-    MentorApp(settings, platform, journal).run(settings.discord_bot_token, root_logger=True)
+    MentorApp(settings, platform, journal).run(settings.discord_bot_token, log_handler=None)

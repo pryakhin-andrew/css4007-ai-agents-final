@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import threading
 import time
@@ -15,6 +16,8 @@ DIRECTORY_TTL_SECONDS = 3600
 RECENT_ATTEMPTS = 5
 MAX_TEXT_CHARS = 4000
 CATALOG_WORKERS = 4
+
+log = logging.getLogger(__name__)
 
 
 class BitlabPlatform:
@@ -35,6 +38,7 @@ class BitlabPlatform:
         if not self._students or time.monotonic() - self._loaded_at > DIRECTORY_TTL_SECONDS:
             self._students = self._load_students()
             self._loaded_at = time.monotonic()
+            log.info("Битлаб: загружено студентов %d", len(self._students))
         return match_students(self._students, query)
 
     def recent_attempts(self, student: dict) -> list[dict]:
@@ -70,7 +74,9 @@ class BitlabPlatform:
     def search_tasks(self, text: str) -> list[dict]:
         with self._tasks_lock:
             if not self._tasks:
+                log.info("Битлаб: загружаю каталог задач, это займёт около 30 секунд")
                 self._tasks = self._load_tasks()
+                log.info("Битлаб: каталог загружен, задач %d", len(self._tasks))
         return match_tasks(self._tasks, text)
 
     def accepted_solutions(self, task_id: int) -> list[str]:
@@ -159,13 +165,19 @@ class BitlabPlatform:
             f"{self._base_url}/auth/login", data=body, headers={"Content-Type": "application/json"}
         )
         self._token = self._open(request)["accessToken"]
+        log.info("Битлаб: вход выполнен")
 
     def _headers(self) -> dict:
         return {"Authorization": f"Bearer {self._token}", "Accept": "application/json"}
 
     def _open(self, request: urllib.request.Request) -> dict:
+        started = time.monotonic()
         with urllib.request.urlopen(request, timeout=self._timeout) as response:
-            return json.load(response)
+            data = json.load(response)
+        # only the path: the query string may contain a student's email
+        path = urllib.parse.urlsplit(request.full_url).path
+        log.debug("Битлаб: %s %s за %.1f с", request.get_method(), path, time.monotonic() - started)
+        return data
 
 
 def _flatten(groups) -> list[dict]:

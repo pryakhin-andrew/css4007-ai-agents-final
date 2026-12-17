@@ -69,6 +69,23 @@ class SolutionTests(unittest.TestCase):
         self.assertFalse(state.solution_accepted)
 
 
+class VerificationTests(unittest.TestCase):
+    def test_unneeded_search_does_not_lower_the_result(self):
+        agent, _ = make_agent([
+            plan("code_help", ("search_tasks", "get_task_context")),
+            call("get_task_context", task_id=101), answer("Готово."), draft("Разбор."),
+        ])
+        self.assertEqual(agent.run("Почему падает сумма массива?").verification, "verified")
+
+    def test_search_without_reading_the_task_is_partial(self):
+        agent, _ = make_agent([
+            plan("code_help", ()), call("search_tasks", text="сумма элементов массива"), answer("Ответ из головы."),
+        ])
+        state = agent.run("Как посчитать сумму массива?")
+        self.assertEqual(state.completed_steps, ["search_tasks"])
+        self.assertEqual(state.verification, "partial")
+
+
 class StoppingConditionTests(unittest.TestCase):
     def test_invalid_question(self):
         agent, _ = make_agent([])

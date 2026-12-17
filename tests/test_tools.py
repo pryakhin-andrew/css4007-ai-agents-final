@@ -50,6 +50,14 @@ class TaskSearchTests(unittest.TestCase):
     def test_unrelated_text_finds_nothing(self):
         self.assertEqual(TaskSearchTool(platform()).run({"text": "привет"})["error"], "task_not_found")
 
+    def test_pasted_condition_leaves_one_candidate(self):
+        base = {"title": "Practice", "course": "Go"}
+        tasks = [
+            {"task_id": 1, **base, "requirements": "Выведите произведение чисел массива"},
+            {"task_id": 2, **base, "requirements": "Выведите сумму чисел массива"},
+        ]
+        self.assertEqual([item["task_id"] for item in match_tasks(tasks, "Выведите сумму чисел массива")], [2])
+
     def test_copy_of_a_condition_is_skipped(self):
         task = {"title": "Practice 3", "course": "Go", "requirements": "Создайте структуру Book"}
         tasks = [{"task_id": 2, **task, "title": "Practice 4"}, {"task_id": 1, **task}]

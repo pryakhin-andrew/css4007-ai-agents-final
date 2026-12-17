@@ -6,8 +6,9 @@ from .base import READ, Tool
 class TaskSearchTool(Tool):
     name = "search_tasks"
     description = (
-        "Find platform tasks by the text of their condition. Returns the closest tasks with task ids, "
-        "they may be wrong, so compare the requirements with the question. Read-only."
+        "Find platform tasks by the text of their condition. Returns up to three tasks, the closest first. "
+        "Take the first one, unless its requirements or programming language contradict the question "
+        "or the student's course. Read-only."
     )
     permission = READ
 

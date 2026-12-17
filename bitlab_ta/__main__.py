@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 
 from dotenv import load_dotenv
 
@@ -7,6 +8,11 @@ from .agent import Agent
 from .config import Settings
 from .data.journal import InMemoryJournal
 from .factory import build_agent, build_journal, build_platform, build_registry, mock_platform
+
+
+def configure_logging(verbose: bool) -> None:
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
+    logging.getLogger(__package__).setLevel(logging.DEBUG if verbose else logging.INFO)
 
 
 def run_demo() -> None:
@@ -52,7 +58,9 @@ def main() -> None:
     parser.add_argument("--mock", action="store_true", help="use fictional data instead of Bitlab and Google Sheets")
     parser.add_argument("--demo", action="store_true", help="show the tools offline, without the model")
     parser.add_argument("--discord", action="store_true", help="run the Discord application")
+    parser.add_argument("--verbose", action="store_true", help="also log every request to Bitlab")
     options = parser.parse_args()
+    configure_logging(options.verbose)
 
     if options.demo:
         run_demo()

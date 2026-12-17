@@ -5,6 +5,7 @@ from typing import Protocol
 
 SEARCH_LIMIT = 3
 MIN_TASK_SCORE = 0.2
+CONFIDENT_TASK_SCORE = 0.9
 
 
 class LearningPlatform(Protocol):
@@ -54,9 +55,12 @@ def match_tasks(tasks: list[dict], text: str) -> list[dict]:
         for task, words in zip(tasks, documents)
         if words & wanted
     ]
+    best = max((score for score, _ in scored), default=0)
+    # a condition pasted almost word for word leaves nothing to choose from
+    threshold = best if best >= CONFIDENT_TASK_SCORE else MIN_TASK_SCORE
     unique: dict[tuple[str, str], dict] = {}
     for score, task in sorted(scored, key=lambda item: (-item[0], item[1]["task_id"])):
-        if score >= MIN_TASK_SCORE:
+        if score >= threshold:
             unique.setdefault((task["course"], task["requirements"]), task)
     return list(unique.values())[:SEARCH_LIMIT]
 

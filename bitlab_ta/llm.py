@@ -1,8 +1,13 @@
 import json
+import logging
+import time
 from dataclasses import dataclass, field
 
 REQUEST_TIMEOUT_SECONDS = 60
 MAX_ANSWER_TOKENS = 2500
+
+
+log = logging.getLogger(__name__)
 
 
 class LLMError(Exception):
@@ -42,6 +47,7 @@ class LLMClient:
         params = {"model": self._model, "messages": messages, "max_tokens": MAX_ANSWER_TOKENS}
         if tools:
             params["tools"] = tools
+        started = time.monotonic()
         try:
             completion = self._ensure().chat.completions.create(**params)
             message = completion.choices[0].message
@@ -55,4 +61,13 @@ class LLMClient:
             ]
         except Exception as error:
             raise LLMError(type(error).__name__) from error
+        usage = completion.usage
+        log.info(
+            "Ответ модели %s за %.1f с | токены: вход %s, выход %s | инструменты: %s",
+            self._model,
+            time.monotonic() - started,
+            usage.prompt_tokens if usage else "?",
+            usage.completion_tokens if usage else "?",
+            ", ".join(call.name for call in tool_calls) or "нет",
+        )
         return LLMResponse(text=message.content or "", tool_calls=tool_calls)

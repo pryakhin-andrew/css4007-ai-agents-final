@@ -1,3 +1,4 @@
+import logging
 from dataclasses import astuple, dataclass
 from threading import Lock
 from typing import Protocol
@@ -6,6 +7,8 @@ COURSE_SHEETS = {"java": "Лист учета студентов Java", "go": "�
 LINKS_SHEET = "Discord"
 LINKS_HEADER = ["Ник", "Фамилия и Имя"]
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -81,6 +84,7 @@ class GoogleSheetsJournal:
             ).execute()
         if result.get("updatedRows") != 1:
             raise RuntimeError("Google Sheets did not confirm the new row")
+        log.info("Google Sheets: запись подтверждена, лист «%s», строка %d", sheet, number)
         return f"{sheet}, строка {number}"
 
     def _ensure_links_sheet(self) -> None:
