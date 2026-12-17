@@ -1,22 +1,20 @@
-import re
-
-from ..data.tasks import TaskRepository
-from ..guardrails import GuardrailError, require
+from ..data.lms import LearningPlatform, find_single_student, typical_solution
+from ..guardrails import GuardrailError
 from .base import READ, Tool
-
-TASK_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 
 class TaskContextTool(Tool):
     name = "get_task_context"
     description = (
-        "Fetch a Bitlab task's title, requirements and deadline by its id, "
-        "so answers are grounded in the real assignment. Read-only."
+        "Fetch a platform task by the numeric id from lookup_student or search_tasks: requirements, starter code, "
+        "the asking student's last submitted code with the checker output, and an anonymous reference solution "
+        "that passed the checker. Read-only."
     )
     permission = READ
 
-    def __init__(self, tasks: TaskRepository) -> None:
-        self._tasks = tasks
+    def __init__(self, platform: LearningPlatform, asker: str) -> None:
+        self._platform = platform
+        self._asker = asker
 
     def schema(self) -> dict:
         return {
@@ -26,22 +24,27 @@ class TaskContextTool(Tool):
                 "description": self.description,
                 "parameters": {
                     "type": "object",
-                    "properties": {
-                        "task_id": {"type": "string", "description": "Task id, for example task-07-auth"}
-                    },
+                    "properties": {"task_id": {"type": "integer", "description": "Numeric task id"}},
                     "required": ["task_id"],
                 },
             },
         }
 
     def validate(self, args: dict) -> dict:
-        task_id = require("task_id", args.get("task_id", "")).lower()
-        if not TASK_ID_PATTERN.match(task_id):
-            raise GuardrailError("task_id has an invalid format")
-        return {"task_id": task_id}
+        task_id = str(args.get("task_id", "")).strip()
+        if not (task_id.isascii() and task_id.isdigit()) or int(task_id) == 0:
+            raise GuardrailError("task_id must be a positive number")
+        return {"task_id": int(task_id)}
 
     def run(self, args: dict) -> dict:
-        task = self._tasks.find(args["task_id"])
+        task = self._platform.find_task(args["task_id"])
         if not task:
             return {"found": False, "error": "task_not_found"}
-        return {"found": True, "task": task}
+        student = find_single_student(self._platform, self._asker)
+        attempt = self._platform.last_attempt(args["task_id"], student) if student else None
+        return {
+            "found": True,
+            "task": task,
+            "last_attempt": attempt,
+            "reference_solution": typical_solution(self._platform.accepted_solutions(args["task_id"])),
+        }

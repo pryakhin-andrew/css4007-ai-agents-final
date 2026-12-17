@@ -1,112 +1,95 @@
 import unittest
 
-from bitlab_ta.data.mock import MOCK_STUDENTS, MOCK_TASKS
-from bitlab_ta.data.students import InMemoryStudentRepository, index_students
-from bitlab_ta.data.tasks import InMemoryTaskRepository
+from bitlab_ta.data.bitlab import html_to_text, parse_stream
+from bitlab_ta.data.journal import InMemoryJournal
+from bitlab_ta.data.lms import match_tasks, mentions_author, typical_solution
 from bitlab_ta.guardrails import GuardrailError
-from bitlab_ta.tools.discord_reply import DiscordReplyTool
-from bitlab_ta.tools.registry import READ_ONLY, ToolRegistry
+from bitlab_ta.tools.log_request import LogRequestTool
 from bitlab_ta.tools.student_lookup import StudentLookupTool
 from bitlab_ta.tools.task_context import TaskContextTool
-
-
-def _student_tool() -> StudentLookupTool:
-    return StudentLookupTool(InMemoryStudentRepository(MOCK_STUDENTS))
-
-
-def _task_tool() -> TaskContextTool:
-    return TaskContextTool(InMemoryTaskRepository(MOCK_TASKS))
+from bitlab_ta.tools.task_search import TaskSearchTool
+from tests.helpers import ASKER, LOG_ARGS, platform
 
 
 class StudentLookupTests(unittest.TestCase):
-    def test_found(self):
-        tool = _student_tool()
-        result = tool.run(tool.validate({"query": "Arman"}))
-        self.assertTrue(result["found"])
-        self.assertEqual(result["student"]["group"], "BE-2")
+    def test_found_without_email(self):
+        result = StudentLookupTool(platform(), ASKER).run({"query": "тестов арман"})
+        self.assertEqual(result["student"]["groups"][0]["group"], "G900")
+        self.assertNotIn("email", result["student"])
 
     def test_not_found(self):
-        tool = _student_tool()
-        result = tool.run(tool.validate({"query": "nobody"}))
-        self.assertFalse(result["found"])
+        result = StudentLookupTool(platform(), "Никто").run({"query": "никто"})
         self.assertEqual(result["error"], "student_not_found")
 
-    def test_validate_rejects_empty(self):
+    def test_unconfirmed_student_gives_no_access(self):
+        with self.assertRaises(PermissionError):
+            StudentLookupTool(platform(), "").run({"query": "Дана Примерова"})
+
+    def test_empty_query_is_rejected(self):
         with self.assertRaises(GuardrailError):
-            _student_tool().validate({"query": ""})
+            StudentLookupTool(platform(), ASKER).validate({"query": " "})
 
 
 class TaskContextTests(unittest.TestCase):
-    def test_found(self):
-        tool = _task_tool()
-        result = tool.run(tool.validate({"task_id": "task-07-auth"}))
+    def test_attempt_belongs_to_the_asker(self):
+        result = TaskContextTool(platform(), ASKER).run({"task_id": 201})
         self.assertTrue(result["found"])
-        self.assertIn("deadline", result["task"])
+        self.assertIsNone(result["last_attempt"])
 
-    def test_not_found(self):
-        tool = _task_tool()
-        result = tool.run(tool.validate({"task_id": "task-99"}))
-        self.assertFalse(result["found"])
-
-    def test_validate_rejects_path_like_id(self):
-        with self.assertRaises(GuardrailError):
-            _task_tool().validate({"task_id": "../admin"})
+    def test_invalid_task_id_is_rejected(self):
+        for value in ("../admin", "", 0, "-5", None):
+            with self.subTest(value=value), self.assertRaises(GuardrailError):
+                TaskContextTool(platform(), ASKER).validate({"task_id": value})
 
 
-class SheetRowsTests(unittest.TestCase):
-    def test_index_by_name_and_discord(self):
-        rows = [
-            ["name", "discord", "group", "current_task", "completed", "total"],
-            ["Aigerim T.", "aigerim", "BE-3", "task-02-intro", "2", "12"],
-            ["", "ghost", "", "", "", ""],
-        ]
-        index = index_students(rows)
-        self.assertEqual(index["aigerim t."]["group"], "BE-3")
-        self.assertEqual(index["aigerim"]["completed"], 2)
-        self.assertNotIn("ghost", index)
+class TaskSearchTests(unittest.TestCase):
+    def test_task_is_found_by_its_condition(self):
+        result = TaskSearchTool(platform()).run({"text": "Как посчитать, сколько раз слово встречается в строке?"})
+        self.assertEqual(result["tasks"][0]["task_id"], 201)
 
-    def test_short_row_is_padded(self):
-        index = index_students([["header"], ["Timur", "timur_b"]])
-        self.assertEqual(index["timur"]["total"], 0)
+    def test_unrelated_text_finds_nothing(self):
+        self.assertEqual(TaskSearchTool(platform()).run({"text": "привет"})["error"], "task_not_found")
+
+    def test_copy_of_a_condition_is_skipped(self):
+        task = {"title": "Practice 3", "course": "Go", "requirements": "Создайте структуру Book"}
+        tasks = [{"task_id": 2, **task, "title": "Practice 4"}, {"task_id": 1, **task}]
+        self.assertEqual([item["task_id"] for item in match_tasks(tasks, "структуру Book")], [1])
 
 
-class DiscordReplyTests(unittest.TestCase):
-    def test_requires_approval(self):
-        sent = []
-        tool = DiscordReplyTool(
-            approve=lambda channel, text: False,
-            send=lambda channel, text: sent.append((channel, text)),
-        )
-        result = tool.run(tool.validate({"channel": "123", "text": "hi"}))
-        self.assertFalse(result["sent"])
-        self.assertEqual(result["reason"], "approval_denied")
-        self.assertEqual(sent, [])
+class ReferenceSolutionTests(unittest.TestCase):
+    def test_typical_solution_without_comments_wins(self):
+        typical = "int sum = 0; for (int n : nums) sum += n;"
+        odd = "int armanchik = 0; while (true) break;"
+        self.assertEqual(typical_solution([odd, typical, typical, f"{typical} // мой код"]), typical)
+        self.assertIsNone(typical_solution([]))
 
-    def test_sends_after_approval(self):
-        tool = DiscordReplyTool(
-            approve=lambda channel, text: True,
-            send=lambda channel, text: {"sent": True, "channel": channel},
-        )
-        result = tool.run(tool.validate({"channel": "123", "text": "hi"}))
-        self.assertTrue(result["sent"])
+    def test_author_is_recognised_by_name_or_email(self):
+        self.assertTrue(mentions_author("package kz.testov;", "Арман Тестов", "arman.testov9@example.com"))
+        self.assertFalse(mentions_author("int sum = 0;", "Арман Тестов", "arman.testov9@example.com"))
+
+    def test_reference_contains_no_author(self):
+        result = str(TaskContextTool(platform(), ASKER).run({"task_id": 101}))
+        self.assertNotIn("Образцов", result)
+        self.assertNotIn("timur", result)
 
 
-class PermissionPolicyTests(unittest.TestCase):
-    def test_read_only_registry_blocks_write_tool(self):
-        asked = []
-        registry = ToolRegistry(allowed_permissions=READ_ONLY)
-        registry.register(DiscordReplyTool(
-            approve=lambda channel, text: asked.append(channel) or True,
-            send=lambda channel, text: {"sent": True},
-        ))
-        with self.assertRaises(PermissionError):
-            registry.dispatch("send_reply", {"channel": "123", "text": "hi"})
-        self.assertEqual(asked, [])
+class LogRequestTests(unittest.TestCase):
+    def test_bad_cells_are_rejected(self):
+        tool = LogRequestTool(InMemoryJournal())
+        for change in ({"student_name": "=IMPORTXML(1)"}, {"course": "python"}, {"group": ""}, {"format": "Завтра"}):
+            with self.subTest(change=change), self.assertRaises(GuardrailError):
+                tool.validate({**LOG_ARGS, **change})
 
-    def test_read_only_registry_allows_read_tool(self):
-        registry = ToolRegistry(allowed_permissions=READ_ONLY)
-        registry.register(_task_tool())
-        self.assertTrue(registry.dispatch("get_task_context", {"task_id": "task-05-rest"})["found"])
+
+class BitlabParsingTests(unittest.TestCase):
+    def test_stream_names(self):
+        self.assertEqual(parse_stream("Java Developer | G146"), {"group": "G146", "course": "java"})
+        self.assertEqual(parse_stream("Golang Developer | F114"), {"group": "F114", "course": "go"})
+        self.assertEqual(parse_stream("Tech Orda 2026-2027 | Go"), {"group": "TECHORDA", "course": "go"})
+
+    def test_html_is_removed_but_generics_stay(self):
+        text = html_to_text("<p>Верните <strong>List&lt;String&gt;</strong></p>")
+        self.assertEqual(text, "Верните List<String>")
 
 
 if __name__ == "__main__":

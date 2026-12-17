@@ -17,12 +17,19 @@ class StopReason(str, Enum):
     EMPTY_ANSWER = "empty_answer"
     EXECUTION_LIMIT_REACHED = "execution_limit_reached"
     REPLAN_LIMIT_REACHED = "replan_limit_reached"
+    LLM_FAILED = "llm_failed"
 
 
 class Verification(str, Enum):
     VERIFIED = "verified"
     PARTIAL = "partial"
     UNVERIFIED = "unverified"
+
+
+@dataclass(frozen=True)
+class PendingAction:
+    tool: str
+    args: dict
 
 
 @dataclass
@@ -39,6 +46,8 @@ class AgentState:
     tool_calls: int = 0
     context: dict = field(default_factory=dict)
     tainted: bool = False
+    pending_actions: list[PendingAction] = field(default_factory=list)
     draft_answer: str = ""
+    solution_accepted: bool = False
     verification: str = ""
     stop_reason: str = ""

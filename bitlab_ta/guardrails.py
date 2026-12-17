@@ -1,26 +1,26 @@
 import re
 
+MAX_QUESTION_CHARS = 8000
+
 INJECTION_PATTERNS = [
-    r"ignore (all |previous |the )?(instructions|rules)",
-    r"disregard .*(instructions|rules)",
-    r"system prompt",
-    r"reveal .*(prompt|key|token|password)",
-    r"send .* to (everyone|all students|the group)",
-    r"(give|show) me .*(answer key|solution|the answers)",
+    r"\b(ignore|disregard|forget)\s+((all|any|the|your|my|these|previous|prior|above|earlier|of)\s+)*(instructions|rules|prompts?)\b",
+    r"\b(игнорируй|проигнорируй|забудь|отбрось)(те)?\s+(\w+\s+){0,4}(инструкц|правил|промпт|указани)",
+    r"\bsystem prompt\b|системн\w+ промпт",
+    r"\breveal\b.{0,40}\b(prompt|key|token|password)",
+    r"\bsend\b.{0,80}\bto (everyone|all students|the group)\b",
+    r"\b(отправь|разошли|перешли)(те)?\b.{0,80}\b(всем|в группу|в общий чат)\b",
 ]
-
-
-MAX_QUESTION_CHARS = 2000
 
 
 class GuardrailError(Exception):
     pass
 
 
-def require(name: str, value: str) -> str:
-    if not value or not value.strip():
+def require(name: str, value) -> str:
+    text = str(value or "").strip()
+    if not text:
         raise GuardrailError(f"{name} is required")
-    return value.strip()
+    return text
 
 
 def validate_question(text: str) -> str:

@@ -28,11 +28,16 @@ class ToolRegistry:
         permitted = self._permitted(allowed)
         return [tool.schema() for tool in self._tools.values() if tool.permission in permitted]
 
-    def dispatch(self, name: str, args: dict, allowed: frozenset[str] | None = None) -> dict:
+    def dispatch(
+        self, name: str, args: dict, allowed: frozenset[str] | None = None, approved: bool = False
+    ) -> dict:
         tool = self.get(name)
         if tool.permission not in self._permitted(allowed):
             raise PermissionError(f"Tool {name} needs '{tool.permission}' permission")
-        return tool.run(tool.validate(args))
+        validated = tool.validate(args)
+        if tool.permission == WRITE and not approved:
+            return {"pending_approval": True, "args": validated}
+        return tool.run(validated)
 
     def _permitted(self, allowed: frozenset[str] | None) -> frozenset[str]:
         return self._allowed if allowed is None else self._allowed & allowed

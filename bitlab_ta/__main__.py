@@ -1,76 +1,76 @@
+import argparse
 import json
-import sys
 
+from dotenv import load_dotenv
+
+from .agent import Agent
 from .config import Settings
-from .factory import build_agent, build_registry
+from .data.journal import InMemoryJournal
+from .factory import build_agent, build_journal, build_platform, build_registry, mock_platform
 
 
-def _console_approve(channel: str, text: str) -> bool:
-    print(f"\n[approval needed] channel={channel}\n{text}\n")
+def run_demo() -> None:
+    registry = build_registry(mock_platform(), InMemoryJournal(), asker="Арман Тестов")
+    print("Registered tools:", ", ".join(registry.names()))
+    for name, args in (
+        ("lookup_student", {"query": "Арман Тестов"}),
+        ("get_task_context", {"task_id": 101}),
+        ("log_request", {"student_name": "Арман Тестов", "group": "G900", "course": "java"}),
+    ):
+        print(f"\n{name}({args}):")
+        print(json.dumps(registry.dispatch(name, args), ensure_ascii=False, indent=2))
+
+
+def run_question(agent: Agent, question: str) -> None:
+    state = agent.run(question)
+    print("\n--- draft ---")
+    print(state.draft_answer or "(no answer produced)")
+    for action in state.pending_actions:
+        print(f"\n[approval needed] {action.tool}: {json.dumps(action.args, ensure_ascii=False)}")
+        if _confirmed():
+            print(agent.execute_approved(action))
+        else:
+            agent.trace.record("approval_denied", tool=action.tool)
+    print(f"\nstatus={state.status.value} steps={state.steps} "
+          f"tool_calls={state.tool_calls} stop={state.stop_reason} "
+          f"verification={state.verification or '-'}")
+    print("\n--- trace ---")
+    print(agent.trace.as_json())
+
+
+def _confirmed() -> bool:
     try:
-        return input("send? [y/N] ").strip().lower() == "y"
+        return input("save? [y/N] ").strip().lower() == "y"
     except EOFError:
         return False
 
 
-def _console_send(channel: str, text: str) -> dict:
-    print(f"[sent -> {channel}] {text}")
-    return {"sent": True, "channel": channel}
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="bitlab_ta")
+    parser.add_argument("question", nargs="*", help="student question")
+    parser.add_argument("--student", default="", help="full name of the asking student")
+    parser.add_argument("--mock", action="store_true", help="use fictional data instead of Bitlab and Google Sheets")
+    parser.add_argument("--demo", action="store_true", help="show the tools offline, without the model")
+    parser.add_argument("--discord", action="store_true", help="run the Discord application")
+    options = parser.parse_args()
 
-
-def _load_env() -> None:
-    try:
-        from dotenv import load_dotenv
-
-        load_dotenv()
-    except ImportError:
-        pass
-
-
-def run_demo() -> None:
-    registry = build_registry(approve=_console_approve, send=_console_send)
-
-    print("Registered tools:")
-    for schema in registry.schemas():
-        function = schema["function"]
-        print(f"  - {function['name']}: {function['description']}")
-
-    print("\nDemo lookup_student('arman'):")
-    print(json.dumps(registry.dispatch("lookup_student", {"query": "arman"}), ensure_ascii=False, indent=2))
-
-    print("\nDemo get_task_context('task-07-auth'):")
-    print(json.dumps(registry.dispatch("get_task_context", {"task_id": "task-07-auth"}), ensure_ascii=False, indent=2))
-
-    print("\nDemo unknown student (failure path):")
-    print(json.dumps(registry.dispatch("lookup_student", {"query": "nobody"}), ensure_ascii=False, indent=2))
-
-
-def run_agent(question: str) -> None:
-    _load_env()
-    settings = Settings.from_env()
-    if not settings.llm_api_key:
-        print("LLM_API_KEY is not set. Fill it in .env first.")
+    if options.demo:
+        run_demo()
         return
 
-    agent = build_agent(settings, approve=_console_approve, send=_console_send)
-    state = agent.run(question)
+    load_dotenv()
+    settings = Settings.from_env()
+    platform = mock_platform() if options.mock else build_platform(settings)
+    journal = InMemoryJournal() if options.mock else build_journal(settings)
 
-    print("\n--- answer ---")
-    print(state.draft_answer or "(no answer produced)")
-    print(f"\nstatus={state.status.value} steps={state.steps} "
-          f"tool_calls={state.tool_calls} stop={state.stop_reason} "
-          f"verification={state.verification or '-'}")
-    if agent.trace:
-        print("\n--- trace ---")
-        print(agent.trace.as_json())
+    if options.discord:
+        from .discord_bot import run_bot
 
-
-def main() -> None:
-    args = sys.argv[1:]
-    if not args or args[0] == "--demo":
-        run_demo()
+        run_bot(settings, platform, journal)
+    elif options.question:
+        run_question(build_agent(settings, platform, journal, options.student), " ".join(options.question))
     else:
-        run_agent(" ".join(args))
+        parser.print_help()
 
 
 if __name__ == "__main__":
