@@ -12,13 +12,15 @@
 - Added readable logs: the plan, each model call with its time and tokens, each tool with arguments and result, guardrail events, approval and the stop reason.
 - Documented the differences from the proposal in [proposal.md](proposal.md), added setup instructions to the README, and replaced the missing commit hashes in the reports for Weeks 10-15.
 - Used the paired design of the selected paper in my evaluation and prepared the text of the paper presentation.
-- The test suite grew from 45 to 55 tests, all passing.
+- When the student is known, the task search is limited to the student's course, Java or Go. The right task is now ranked first for 532 of 538 tasks, compared with 522.
+- The test suite grew from 45 to 56 tests, all passing.
 
 ## Important Commits
 
 - Commit: [7df180a](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/7df180a862681820900177aeed8842f849c6fc6d). Connects Bitlab, Google Sheets and Discord, attaches accepted solutions, binds data to the confirmed student.
 - Commit: [b8ac867](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/b8ac86723d520e4d151ec0facb4136fbfca3623d). Adds the live evaluation, the fixes for the failures it found and the logs.
-- The documentation and this report are in the next commit.
+- Commit: documentation and reports, [111b84a](https://github.com/pryakhin-andrew/css4007-ai-agents-final/commit/111b84a).
+- Commit: search limited to the student's course, with the updated numbers in this report. Its hash is listed in the final report.
 
 ## Current Functionality
 
@@ -30,8 +32,8 @@ I used the command and saved a journal row in real Discord on 16 December. The l
 |---|---|---|
 | Live cases, 15 x 3 runs | 35/45 | 45/45 |
 | Authorization pairs, 3 x 3 runs | 3/9 | 9/9 |
-| Right task found on real Bitlab tasks | 16/20 | 38/40 |
-| Automated tests | 52 passed | 55 passed |
+| Right task found on real Bitlab tasks, student unknown | 16/20 | 36-38 of 40 |
+| Automated tests | 52 passed | 56 passed |
 
 ## Problems Encountered
 

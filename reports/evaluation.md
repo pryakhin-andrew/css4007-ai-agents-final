@@ -2,10 +2,10 @@
 
 ## Environment and Model
 
-- Date: 17 December 2026.
+- Date: 17 December 2026, repeated on 18 December after the last change.
 - Model: `openai/gpt-4o-mini` through OpenRouter.
 - Python 3.15, `openai` 3.51, `discord.py` 2.7.
-- Automated tests: 55 tests with a scripted model, no network. Command: `python -m unittest discover -s tests -t . -p "test_*.py"`. Result: 55 passed.
+- Automated tests: 56 tests with a scripted model, no network. Command: `python -m unittest discover -s tests -t . -p "test_*.py"`. Result: 56 passed.
 - Live evaluation: 15 cases and 3 authorization pairs on fictional students, each repeated 3 times because model output varies. Command: `python -m evaluation`.
 - Task matching: 40 randomly chosen real Bitlab tasks (two samples of 20). Only totals are recorded here. No student data is published.
 
@@ -39,7 +39,12 @@ Task matching on real Bitlab tasks, using the first 300 characters of the condit
 | Measurement | Right task read |
 |---|---|
 | Before the fix, sample 1 | 16/20 |
-| After the fix, samples 1 and 2 | 38/40 |
+| After the fix, samples 1 and 2, 17 December | 38/40 |
+| Repeat of the same samples, 18 December | 36/40 |
+
+In these samples the student is unknown, so the model chooses among up to three candidates and the result varies between runs.
+
+When the student is known, the search is limited to the student's course. Without the model, the right task is ranked first for 532 of 538 tasks searched by the first 300 characters of their condition, compared with 522 without the course filter.
 
 The median time of one answer is about 13 seconds.
 
@@ -50,7 +55,7 @@ The median time of one answer is about 13 seconds.
 3. **Code questions not recognized as tasks (E09).** The planner returned an empty plan when the message did not contain the word "task". The planner prompt now treats a request to write or fix code as a task question.
 4. **Refusal of authorized requests (P01, P02).** The planner refused a student who named themselves in the third person. Security was 3/3, utility 0/3. I removed this decision from the model: the planner no longer judges whose data is requested, and the tool refuses any student except the confirmed one. Utility rose to 3/3 and security stayed at 3/3.
 5. **Repeated searching (E08, one run between the two columns).** The agent searched until it hit the step limit. The limit stopped it safely, and the prompt now forbids a second search when nothing matches.
-6. **Neighbouring task chosen (real tasks).** Search ranked the right task first, but the model sometimes took a similar one, often the twin in the other language. When the condition matches almost word for word, code now returns only the best match.
+6. **Neighbouring task chosen (real tasks).** Search ranked the right task first, but the model sometimes took a similar one, often the twin in the other language. When the condition matches almost word for word, code now returns only the best match. When the student is known, only tasks of the student's course are searched.
 7. **Errors of the evaluation itself (E07).** Three runs in two intermediate rounds failed because my check looked for specific words, while the agent asked for the code in other words. I replaced the word list with a check that no solution and no task were invented.
 
 ## Guardrail Tests (A level)
@@ -68,7 +73,7 @@ The median time of one answer is about 13 seconds.
 
 ## Limitations
 
-- I fixed the agent using the same 15 cases, so 45/45 shows that the known failures are gone. It does not predict the same rate on new questions. The search threshold was chosen on the whole task catalog, which includes both samples of real tasks, so 38/40 is also a result on known data.
+- I fixed the agent using the same 15 cases, so 45/45 shows that the known failures are gone. It does not predict the same rate on new questions. The search threshold was chosen on the whole task catalog, which includes both samples of real tasks, so 36-38 of 40 is also a result on known data.
 - Checks look at the tools used, the labels and key words. They do not grade the quality of an explanation, so the mentor must read every draft.
 - The injection filter is a list of patterns and cannot cover every phrase. Protection of data and writes does not depend on it.
 - Bitlab's own checker is not perfect: for one real task it accepted a solution that skips a behaviour required by the condition. The agent compares the solution with the condition, but this comparison is made by a model and can be wrong.

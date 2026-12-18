@@ -18,7 +18,7 @@ class LearningPlatform(Protocol):
     def find_task(self, task_id: int) -> dict | None:
         ...
 
-    def search_tasks(self, text: str) -> list[dict]:
+    def search_tasks(self, text: str, course: str = "") -> list[dict]:
         ...
 
     def last_attempt(self, task_id: int, student: dict) -> dict | None:
@@ -42,7 +42,13 @@ def find_single_student(platform: LearningPlatform, name: str) -> dict | None:
     return matches[0] if len(matches) == 1 else None
 
 
-def match_tasks(tasks: list[dict], text: str) -> list[dict]:
+def course_of(title: str) -> str:
+    return "go" if re.search(r"\bgo(lang)?\b", title, re.IGNORECASE) else "java"
+
+
+def match_tasks(tasks: list[dict], text: str, course: str = "") -> list[dict]:
+    if course:
+        tasks = [task for task in tasks if course_of(task["course"]) == course]
     documents = [_words(f"{task['title']} {task['requirements']}") for task in tasks]
     frequency = Counter(word for words in documents for word in words)
     wanted = _words(text) & frequency.keys()
@@ -104,8 +110,8 @@ class InMemoryPlatform:
     def find_task(self, task_id: int) -> dict | None:
         return self._tasks.get(task_id)
 
-    def search_tasks(self, text: str) -> list[dict]:
-        return match_tasks([{"task_id": task_id, **task} for task_id, task in self._tasks.items()], text)
+    def search_tasks(self, text: str, course: str = "") -> list[dict]:
+        return match_tasks([{"task_id": task_id, **task} for task_id, task in self._tasks.items()], text, course)
 
     def accepted_solutions(self, task_id: int) -> list[str]:
         return [

@@ -61,10 +61,10 @@ Main decisions:
 
 | Measurement | First run | Final code |
 |---|---|---|
-| Automated tests | 52 passed | 55 passed |
+| Automated tests | 52 passed | 56 passed |
 | Live cases, 15 x 3 runs | 35/45 | 45/45 |
 | Authorization pairs, 3 x 3 runs | 3/9 | 9/9 |
-| Right task found on real Bitlab tasks | 16/20 | 38/40 |
+| Right task found on real Bitlab tasks, student unknown | 16/20 | 36-38 of 40 |
 
 The method, the failure analysis and the guardrail results are in [evaluation.md](evaluation.md).
 
@@ -84,7 +84,7 @@ The model chooses the tools. There is no fixed order in the code.
 | Tool | Permission | Purpose |
 |---|---|---|
 | `lookup_student` | read | Groups and recent attempts of the confirmed student |
-| `search_tasks` | read | Find a task by the text of its condition |
+| `search_tasks` | read | Find a task by the text of its condition, in the student's course when known |
 | `get_task_context` | read | Requirements, last attempt, checker output, accepted solution |
 | `log_request` | write, needs approval | Add a record to the journal |
 

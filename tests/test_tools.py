@@ -47,6 +47,11 @@ class TaskSearchTests(unittest.TestCase):
         result = TaskSearchTool(platform()).run({"text": "Как посчитать, сколько раз слово встречается в строке?"})
         self.assertEqual(result["tasks"][0]["task_id"], 201)
 
+    def test_known_student_searches_only_their_course(self):
+        text = "Посчитайте, сколько раз каждое слово встречается в строке"
+        self.assertEqual(TaskSearchTool(platform(), "").run({"text": text})["tasks"][0]["task_id"], 201)
+        self.assertEqual(TaskSearchTool(platform(), ASKER).run({"text": text})["error"], "task_not_found")
+
     def test_unrelated_text_finds_nothing(self):
         self.assertEqual(TaskSearchTool(platform()).run({"text": "привет"})["error"], "task_not_found")
 

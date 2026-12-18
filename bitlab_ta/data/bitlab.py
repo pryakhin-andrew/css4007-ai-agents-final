@@ -9,7 +9,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 
-from .lms import match_students, match_tasks, mentions_author
+from .lms import course_of, match_students, match_tasks, mentions_author
 
 PAGE_SIZE = 50
 DIRECTORY_TTL_SECONDS = 3600
@@ -71,13 +71,13 @@ class BitlabPlatform:
             "starter_code": (task["starterCode"] or "")[:MAX_TEXT_CHARS],
         }
 
-    def search_tasks(self, text: str) -> list[dict]:
+    def search_tasks(self, text: str, course: str = "") -> list[dict]:
         with self._tasks_lock:
             if not self._tasks:
                 log.info("Битлаб: загружаю каталог задач, это займёт около 30 секунд")
                 self._tasks = self._load_tasks()
                 log.info("Битлаб: каталог загружен, задач %d", len(self._tasks))
-        return match_tasks(self._tasks, text)
+        return match_tasks(self._tasks, text, course)
 
     def accepted_solutions(self, task_id: int) -> list[str]:
         data = self._get(f"/lessons/code-tasks/attempts-list/{task_id}", page=0, size=PAGE_SIZE)
@@ -185,7 +185,7 @@ def _flatten(groups) -> list[dict]:
 
 
 def parse_stream(name: str) -> dict:
-    course = "go" if re.search(r"\bgo(lang)?\b", name, re.IGNORECASE) else "java"
+    course = course_of(name)
     code = re.search(r"\b[A-Z]\d{3}\b", name)
     if code:
         group = code.group(0)

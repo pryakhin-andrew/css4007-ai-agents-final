@@ -36,7 +36,7 @@ def build_registry(
 ) -> ToolRegistry:
     registry = ToolRegistry(allowed_permissions)
     registry.register(StudentLookupTool(platform, asker))
-    registry.register(TaskSearchTool(platform))
+    registry.register(TaskSearchTool(platform, asker))
     registry.register(TaskContextTool(platform, asker))
     registry.register(LogRequestTool(journal))
     return registry
