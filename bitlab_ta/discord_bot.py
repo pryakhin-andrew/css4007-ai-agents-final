@@ -180,9 +180,6 @@ def _journal_defaults(state: AgentState, student: dict | None, typed_name: str) 
         "format": "Онлайн",
         "initiator": "Студент",
     }
-    for action in state.pending_actions:
-        if action.tool == "log_request" and len(groups) == 1:
-            defaults.update(action.args)
     return defaults
 
 

@@ -62,7 +62,7 @@ Main decisions:
 | Measurement | First run | Final code |
 |---|---|---|
 | Automated tests | 52 passed | 56 passed |
-| Live cases, 15 x 3 runs | 35/45 | 45/45 |
+| Live cases, 3 runs each | 35/45 (15 cases) | 51/51 (17 cases) |
 | Authorization pairs, 3 x 3 runs | 3/9 | 9/9 |
 | Right task found on real Bitlab tasks, student unknown | 16/20 | 36-38 of 40 |
 
